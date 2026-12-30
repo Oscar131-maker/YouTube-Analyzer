@@ -18,27 +18,42 @@ const HOUR_B = ['0-4', '4-8', '8-12', '12-16', '16-20', '20-24']
 
 const fmt = (n: number) => (n >= 1000 ? `${(n / 1000).toFixed(1)}k` : `${Math.round(n)}`)
 
-function Card({ title, tip, children, className = '' }: {
-  title: string; tip?: string; children: React.ReactNode; className?: string
+function Card({ title, tip, axes, children, className = '' }: {
+  title: string; tip?: string; axes?: string; children: React.ReactNode; className?: string
 }) {
+  const [open, setOpen] = useState(false)
   return (
     <section className={`rounded-lg border border-border bg-panel p-4 ${className}`}>
       <h3 className="text-[13px] font-semibold text-gray-300 mb-3 flex items-center gap-1.5">
         {title}
         {tip && (
-          <span
-            tabIndex={0}
+          <button
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
             aria-label="Cómo leer esta gráfica"
-            className="group relative inline-flex cursor-help text-gray-500 hover:text-accent focus-visible:text-accent"
+            title="Cómo leer esta gráfica"
+            className={`inline-flex cursor-pointer rounded-full p-0.5 transition-colors ${
+              open ? 'text-accent bg-accent/10' : 'text-gray-500 hover:text-accent'
+            }`}
           >
             <Info size={14} aria-hidden />
-            <span className="pointer-events-none absolute left-1/2 top-4 z-30 hidden w-72 -translate-x-1/2 whitespace-pre-line rounded-md border border-border bg-surface p-3 text-xs font-sans font-normal leading-relaxed normal-case tracking-normal text-gray-300 shadow-pop group-hover:block group-focus:block">
-              {tip}
-            </span>
-          </span>
+          </button>
         )}
       </h3>
+      {open && tip && (
+        <div className="mb-3 whitespace-pre-line rounded-md border border-accent/30 bg-accent/5 p-3 text-xs leading-relaxed text-gray-300">
+          {tip}
+          {axes && (
+            <p className="mt-2 border-t border-border/50 pt-2 text-[11px] text-gray-500">
+              {axes}
+            </p>
+          )}
+        </div>
+      )}
       {children}
+      {!open && axes && (
+        <p className="mt-1.5 text-[10px] text-gray-600">{axes}</p>
+      )}
     </section>
   )
 }
@@ -268,20 +283,20 @@ export default function ReportView({ posts, title, followers, savedMode, onClose
 
       {/* distributions */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <Card title="Distribución likes + campana" tip={'Cada barra = cuántos videos caen en ese rango de likes. La curva azul es la campana de Gauss esperada (μ, σ de tu data).\n\nCómo leerla: si la mayoría de videos está a la izquierda y pocos muy a la derecha, tu canal depende de virales puntuales. Los videos fuera de la campana a la derecha son los que debes replicar.'}>
+        <Card title="Distribución likes + campana" axes="Eje X: rango de likes por video · Eje Y: nº de videos" tip={'Cada barra = cuántos videos caen en ese rango de likes. La curva azul es la campana de Gauss esperada (μ, σ de tu data).\n\nCómo leerla: si la mayoría de videos está a la izquierda y pocos muy a la derecha, tu canal depende de virales puntuales. Los videos fuera de la campana a la derecha son los que debes replicar.'}>
           <Hist data={histLikes} name="videos" />
         </Card>
-        <Card title="Distribución comentarios + campana" tip={'Igual que likes pero midiendo conversación.\n\nCómo leerla: muchos comentarios = comunidad comprometida (o polémica). Videos a la derecha de la curva generan debate — analiza sus descripciones/CTA.'}>
+        <Card title="Distribución comentarios + campana" axes="Eje X: rango de comentarios por video · Eje Y: nº de videos" tip={'Igual que likes pero midiendo conversación.\n\nCómo leerla: muchos comentarios = comunidad comprometida (o polémica). Videos a la derecha de la curva generan debate — analiza sus descripciones/CTA.'}>
           <Hist data={histComments} name="videos" />
         </Card>
-        <Card title="Distribución views + campana" tip={'Solo videos con vistas registradas.\n\nCómo leerla: una campana ancha y plana = alcance impredecible; estrecha = alcance consistente. Compara views vs likes: views altas y likes bajos = el contenido entretiene pero no conecta.'}>
+        <Card title="Distribución views + campana" axes="Eje X: rango de vistas por video · Eje Y: nº de videos" tip={'Solo videos con vistas registradas.\n\nCómo leerla: una campana ancha y plana = alcance impredecible; estrecha = alcance consistente. Compara views vs likes: views altas y likes bajos = el contenido entretiene pero no conecta.'}>
           <Hist data={histViews} name="videos" />
         </Card>
       </div>
 
       {/* temporal */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card title="Engagement en el tiempo" tip={'Cada punto = likes + comentarios de un video en orden cronológico.\n\nCómo leerla: busca tendencia, no picos aislados. Pendiente descendente = el formato agota a la audiencia; ascendente = estás mejorando. Picos repetidos tras cierto tipo de video = señal de qué funciona.'}>
+        <Card title="Engagement en el tiempo" axes="Eje X: fecha de publicación · Eje Y: likes + comentarios" tip={'Cada punto = likes + comentarios de un video en orden cronológico.\n\nCómo leerla: busca tendencia, no picos aislados. Pendiente descendente = el formato agota a la audiencia; ascendente = estás mejorando. Picos repetidos tras cierto tipo de video = señal de qué funciona.'}>
           <ResponsiveContainer width="100%" height={170}>
             <LineChart data={timeline}>
               <CartesianGrid stroke="#2a2a33" vertical={false} />
@@ -292,7 +307,7 @@ export default function ReportView({ posts, title, followers, savedMode, onClose
             </LineChart>
           </ResponsiveContainer>
         </Card>
-        <Card title="Cuándo funciona — día × hora (engagement prom.)" tip={'Cada celda = engagement promedio de los videos publicados ese día y franja horaria. Más intenso = mejor rendimiento. Pasa el mouse para ver el número exacto.\n\nCómo leerla: publica en las celdas más intensas. Ojo: si una celda solo tiene 1 video, el promedio puede engañar — prioriza franjas con varios videos.'}>
+        <Card title="Cuándo funciona — día × hora (engagement prom.)" axes="Eje X: franja horaria · Eje Y: día de la semana" tip={'Cada celda = engagement promedio de los videos publicados ese día y franja horaria. Más intenso = mejor rendimiento. Pasa el mouse para ver el número exacto.\n\nCómo leerla: publica en las celdas más intensas. Ojo: si una celda solo tiene 1 video, el promedio puede engañar — prioriza franjas con varios videos.'}>
           <div className="grid gap-1" style={{ gridTemplateColumns: `2rem repeat(${HOUR_B.length},1fr)` }}>
             <span />
             {HOUR_B.map((h) => <span key={h} className="text-[9px] text-gray-500 text-center">{h}h</span>)}
@@ -318,7 +333,7 @@ export default function ReportView({ posts, title, followers, savedMode, onClose
 
       {/* format */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card title="Por tipo" tip={'Likes y comentarios promedio según el formato del video (Video, Short, Stream).\n\nCómo leerla: el formato con más likes prom. es tu caballo ganador — dedícale más volumen. Un formato con pocos videos pero buen promedio = oportunidad no explotada.'}>
+        <Card title="Por tipo" axes="Eje X: formato (Video/Short/Stream) · Eje Y: promedio" tip={'Likes y comentarios promedio según el formato del video (Video, Short, Stream).\n\nCómo leerla: el formato con más likes prom. es tu caballo ganador — dedícale más volumen. Un formato con pocos videos pero buen promedio = oportunidad no explotada.'}>
           <ResponsiveContainer width="100%" height={160}>
             <ComposedChart data={byType} layout="vertical">
               <XAxis type="number" tick={{ fontSize: 9, fill: '#6b7280' }} />
@@ -329,7 +344,7 @@ export default function ReportView({ posts, title, followers, savedMode, onClose
             </ComposedChart>
           </ResponsiveContainer>
         </Card>
-        <Card title="Duración de video (likes prom.)" tip={'Agrupa videos por duración y compara likes promedio.\n\nCómo leerla: si ≤1 min (Short) gana, tu audiencia prefiere contenido rápido; si >10 min gana, premia profundidad. Ajusta la duración de tus próximos videos al bucket ganador.'}>
+        <Card title="Duración de video (likes prom.)" axes="Eje X: rango de duración · Eje Y: likes promedio" tip={'Agrupa videos por duración y compara likes promedio.\n\nCómo leerla: si ≤1 min (Short) gana, tu audiencia prefiere contenido rápido; si >10 min gana, premia profundidad. Ajusta la duración de tus próximos videos al bucket ganador.'}>
           <ResponsiveContainer width="100%" height={160}>
             <ComposedChart data={byDur}>
               <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#9ca3af' }} />
@@ -344,7 +359,7 @@ export default function ReportView({ posts, title, followers, savedMode, onClose
       {/* categories — cross-analysis */}
       {catReport.rows.length > 0 && (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Card title="Likes prom. por categoría" tip={'Cada barra = likes promedio de los videos con esa categoría (un video con varias categorías cuenta en cada una). La línea azul punteada es la media global del filtro.\n\nCómo leerla: barras por encima de la línea = tus temas ganadores; debajo = temas que arrastran el promedio. No es causalidad — una categoría puede ganar porque le echas más ganas a esos videos.'}>
+          <Card title="Likes prom. por categoría" axes="Eje X: likes promedio · Eje Y: categoría" tip={'Cada barra = likes promedio de los videos con esa categoría (un video con varias categorías cuenta en cada una). La línea azul punteada es la media global del filtro.\n\nCómo leerla: barras por encima de la línea = tus temas ganadores; debajo = temas que arrastran el promedio. No es causalidad — una categoría puede ganar porque le echas más ganas a esos videos.'}>
             <ResponsiveContainer width="100%" height={Math.max(120, catReport.rows.length * 36)}>
               <ComposedChart data={catReport.rows} layout="vertical">
                 <XAxis type="number" tick={{ fontSize: 9, fill: '#6b7280' }} />
@@ -401,7 +416,7 @@ export default function ReportView({ posts, title, followers, savedMode, onClose
 
       {/* matrix + correlations */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card title="Matriz likes × comments (cuadrantes)" tip={'Cada punto es un video. Las líneas azules punteadas son los promedios: dividen el mapa en 4 cuadrantes.\n\nArriba-derecha: virales (likes+comments altos) → replica su formato/tema.\nArriba-izquierda: controversial (muchos comments, pocos likes) → debate, revisa si te conviene.\nAbajo-derecha: sleeper (likes altos, pocos comments) → contenido aspiracional, agrega CTA de comentario.\nAbajo-izquierda: bajo rendimiento → evita repetir.'}>
+        <Card title="Matriz likes × comments (cuadrantes)" axes="Eje X: likes del video · Eje Y: comentarios del video" tip={'Cada punto es un video. Las líneas azules punteadas son los promedios: dividen el mapa en 4 cuadrantes.\n\nArriba-derecha: virales (likes+comments altos) → replica su formato/tema.\nArriba-izquierda: controversial (muchos comments, pocos likes) → debate, revisa si te conviene.\nAbajo-derecha: sleeper (likes altos, pocos comments) → contenido aspiracional, agrega CTA de comentario.\nAbajo-izquierda: bajo rendimiento → evita repetir.'}>
           <ResponsiveContainer width="100%" height={220}>
             <ScatterChart>
               <CartesianGrid stroke="#2a2a33" />
@@ -417,7 +432,7 @@ export default function ReportView({ posts, title, followers, savedMode, onClose
             Cuadrantes: ↑↑ viral · comentarios↑/likes↓ controversial · likes↑/comentarios↓ sleeper
           </p>
         </Card>
-        <Card title="Correlaciones vs likes (Pearson r)" tip={'r va de -1 a +1: positivo = más de eso → más likes; negativo = más de eso → menos likes; ~0 = no influye.\n\nCómo usarla: r>0.3 fuerte → potencia ese feature (ej. si “preguntas” es positivo, cierra captions con pregunta). r<-0.3 → reduce ese feature. Verde = te favorece, rojo = te perjudica.'}>
+        <Card title="Correlaciones vs likes (Pearson r)" axes="Eje X: correlación r (-1 a +1) · Eje Y: característica medida" tip={'r va de -1 a +1: positivo = más de eso → más likes; negativo = más de eso → menos likes; ~0 = no influye.\n\nCómo usarla: r>0.3 fuerte → potencia ese feature (ej. si “preguntas” es positivo, cierra captions con pregunta). r<-0.3 → reduce ese feature. Verde = te favorece, rojo = te perjudica.'}>
           <table className="w-full text-xs">
             <tbody>
               {corrs.map((c) => (

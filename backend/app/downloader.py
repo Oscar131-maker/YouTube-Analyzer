@@ -7,7 +7,7 @@ from pathlib import Path
 import requests
 
 from . import db, media_store
-from .config import MEDIA_DIR, YTDL_MAX_HEIGHT
+from .config import MEDIA_DIR, YTDL_MAX_HEIGHT, resolve_ytdlp_cookies
 from .logs import log
 
 _HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) YouTubeAnalyzer/1.0"}
@@ -77,6 +77,11 @@ def _ytdlp_video(url: str, dest_base: Path, job_id: str | None = None) -> Path |
         # allow yt-dlp to fetch it from its official yt-dlp-ejs repo.
         "remote_components": {"ejs:github"},
     }
+    cookies = resolve_ytdlp_cookies()
+    if cookies:
+        # Needed on datacenter IPs (Railway): without a browser session
+        # YouTube answers "Sign in to confirm you're not a bot".
+        opts["cookiefile"] = cookies
     try:
         with yt_dlp.YoutubeDL(opts) as ydl:
             info = ydl.extract_info(url, download=True)

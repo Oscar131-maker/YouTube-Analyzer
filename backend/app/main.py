@@ -191,6 +191,8 @@ def _post_to_api(row: dict) -> dict:
            JOIN post_category pc ON pc.category_id = c.id
            WHERE pc.post_id = ? ORDER BY c.name""",
         (row["id"],))
+    tn = db.qone("SELECT text FROM thumb_note WHERE post_id=?", (row["id"],))
+    out["thumb_text"] = (tn or {}).get("text")
     return out
 
 
@@ -826,9 +828,26 @@ def download_media(post_id: str):
     post = db.qone("SELECT * FROM post WHERE id=?", (post_id,))
     if not post:
         raise HTTPException(404, "Post not found")
-    return {"job_id": _start_job(
-        "download", post["profile_username"],
-        lambda jid, p=post: downloader.download_post_media(p, job_id=jid))}
+
+    def work(jid: str, p=post):
+        summary = downloader.download_post_media(p, job_id=jid)
+        ok = summary.get("downloaded") or []
+        failed = summary.get("failed") or []
+        if not failed:
+            return f"Media descargada: {', '.join(ok) or 'nada nuevo'}"
+        parts = []
+        if ok:
+            parts.append(f"descargado: {', '.join(ok)}")
+        parts.append(f"falló: {', '.join(failed)}")
+        msg = " · ".join(parts)
+        if "video" in failed:
+            msg += (" — YouTube bloqueó la descarga del video. Si estás en un "
+                    "servidor cloud (Railway), configura YTDLP_COOKIES_B64 con "
+                    "las cookies de tu navegador; en local suele bastar con "
+                    "reintentar o actualizar yt-dlp.")
+        return msg
+
+    return {"job_id": _start_job("download", post["profile_username"], work)}
 
 
 @app.post("/api/posts/{post_id}/transcribe")
@@ -925,6 +944,72 @@ def extract_audio(post_id: str):
         return path
 
     return {"job_id": _start_job("download", post["profile_username"], work)}
+
+
+# ---------- Miniatura (thumbnail notes + whiteboard) ----------
+
+class ThumbTextRequest(BaseModel):
+    text: str
+
+
+@app.put("/api/posts/{post_id}/thumb-text")
+def save_thumb_text(post_id: str, body: ThumbTextRequest):
+    post = db.qone("SELECT id FROM post WHERE id=?", (post_id,))
+    if not post:
+        raise HTTPException(404, "Post not found")
+    text = body.text.strip()
+    if text:
+        db.execute(
+            """INSERT INTO thumb_note (post_id, text, updated_at) VALUES (?,?,?)
+               ON CONFLICT(post_id) DO UPDATE SET
+                   text=excluded.text, updated_at=excluded.updated_at""",
+            (post_id, text, _now()),
+        )
+    else:
+        db.execute("DELETE FROM thumb_note WHERE post_id=?", (post_id,))
+    return {"ok": True, "text": text or None}
+
+
+@app.put("/api/posts/{post_id}/thumb-board")
+async def save_thumb_board(post_id: str, request: Request):
+    """Store the whiteboard PNG (raw image bytes in the request body)."""
+    post = db.qone("SELECT id FROM post WHERE id=?", (post_id,))
+    if not post:
+        raise HTTPException(404, "Post not found")
+    data = await request.body()
+    if not data or len(data) < 100:
+        raise HTTPException(400, "Empty or invalid image payload")
+    if len(data) > 8 * 1024 * 1024:
+        raise HTTPException(413, "Image too large")
+    d = MEDIA_DIR / post_id
+    d.mkdir(parents=True, exist_ok=True)
+    dest = d / "thumb_board.png"
+    dest.write_bytes(data)
+    media_store.commit(dest)
+    db.execute(
+        """INSERT INTO media_asset (post_id, kind, n_slide, source_url, local_path, downloaded)
+           VALUES (?,?,?,?,?,?)
+           ON CONFLICT(post_id, kind, n_slide) DO UPDATE SET
+               source_url=excluded.source_url, local_path=excluded.local_path,
+               downloaded=excluded.downloaded""",
+        (post_id, "thumb_board", 0, "user-drawing", str(dest), 1),
+    )
+    return {"ok": True, "url": _media_url(str(dest))}
+
+
+@app.delete("/api/posts/{post_id}/thumb-board")
+def delete_thumb_board(post_id: str):
+    row = db.qone(
+        "SELECT local_path FROM media_asset WHERE post_id=? AND kind='thumb_board'",
+        (post_id,))
+    if row and row["local_path"]:
+        try:
+            Path(row["local_path"]).unlink(missing_ok=True)
+        except OSError:
+            pass
+    db.execute(
+        "DELETE FROM media_asset WHERE post_id=? AND kind='thumb_board'", (post_id,))
+    return {"ok": True}
 
 
 # ---------- Notes ----------

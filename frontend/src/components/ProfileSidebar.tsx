@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BadgeCheck, Bookmark, MoreVertical, ScanSearch, ScrollText, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
+import { BadgeCheck, Bookmark, MoreVertical, Plus, ScanSearch, ScrollText, Search, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import type { Profile } from '../types'
 
 interface SmartFilters {
@@ -26,6 +26,7 @@ export default function ProfileSidebar({
   onSelect,
   savedCount,
   onSelectSaved,
+  onAddAccount,
   onDeleteProfile,
   logsActive,
   onSelectLogs,
@@ -35,6 +36,7 @@ export default function ProfileSidebar({
   onSelect: (username: string) => void
   savedCount: number
   onSelectSaved: () => void
+  onAddAccount: () => void
   onDeleteProfile: (username: string) => void
   logsActive: boolean
   onSelectLogs: () => void
@@ -103,6 +105,22 @@ export default function ProfileSidebar({
         </div>
       </div>
       <nav aria-label="Historial" className="flex-1 overflow-y-auto py-2">
+        <button
+          onClick={onAddAccount}
+          aria-current={active === null ? 'page' : undefined}
+          className={`w-full text-left flex items-center gap-3 px-4 py-2.5 border-l-2 hover:bg-white/5 ${
+            active === null ? 'bg-accent/10 border-l-accent' : 'border-l-transparent'
+          }`}
+        >
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-accent/15 text-accent ring-1 ring-accent/40">
+            <Plus size={16} aria-hidden />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-medium text-white">Agregar nueva cuenta</span>
+            <span className="block text-xs text-gray-500">Analizar un canal de YouTube</span>
+          </span>
+        </button>
+
         <button
           onClick={onSelectSaved}
           aria-current={active === '__saved__' ? 'page' : undefined}

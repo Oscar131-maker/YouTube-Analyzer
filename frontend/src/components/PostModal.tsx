@@ -4,8 +4,9 @@ import { api, pollJob } from '../api'
 import type { Category, Job, PostDetail } from '../types'
 import Progress from './Progress'
 import TranscriptPanel from './TranscriptPanel'
+import MiniaturaPanel from './MiniaturaPanel'
 
-const TABS = ['Media', 'Clips', 'Audio', 'Transcripción', 'Descripción', 'Comentarios', 'Métricas', 'Notas'] as const
+const TABS = ['Media', 'Miniatura', 'Clips', 'Audio', 'Transcripción', 'Descripción', 'Comentarios', 'Métricas', 'Notas'] as const
 type Tab = (typeof TABS)[number]
 
 function fmt(n: number | null | undefined): string {
@@ -306,6 +307,11 @@ export default function PostModal({
                 )}
               </div>
             </div>
+          )}
+
+          {/* MINIATURA — thumbnail analysis + whiteboard */}
+          {tab === 'Miniatura' && (
+            <MiniaturaPanel post={post} onReload={reload} />
           )}
 
           {/* AUDIO — isolated audio player */}

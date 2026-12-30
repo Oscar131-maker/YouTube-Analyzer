@@ -24,6 +24,32 @@ APIFY_CU_PRICE_USD = float(os.getenv("APIFY_CU_PRICE_USD", "0.40"))
 # Max resolution for videos downloaded with yt-dlp (keeps files small).
 YTDL_MAX_HEIGHT = int(os.getenv("YTDL_MAX_HEIGHT", "720"))
 
+# yt-dlp cookies for datacenter-IP deploys (Railway): YouTube answers
+# "Sign in to confirm you're not a bot" to cloud IPs unless the request
+# carries cookies from a real browser session. Two ways to provide them:
+#   YTDLP_COOKIES      — path to a Netscape cookies.txt inside the container
+#   YTDLP_COOKIES_B64  — base64 of that file (easier as a Railway env var);
+#                        it is decoded once into DATA_DIR/cookies.txt
+YTDLP_COOKIES = os.getenv("YTDLP_COOKIES", "")
+
+
+def resolve_ytdlp_cookies() -> str | None:
+    """Path to a cookies.txt for yt-dlp, or None. Decodes YTDLP_COOKIES_B64
+    into DATA_DIR on first use."""
+    if YTDLP_COOKIES:
+        return YTDLP_COOKIES
+    b64 = os.getenv("YTDLP_COOKIES_B64", "")
+    if not b64:
+        return None
+    import base64
+    dest = DATA_DIR / "cookies.txt"
+    try:
+        if not dest.exists():
+            dest.write_bytes(base64.b64decode(b64))
+        return str(dest)
+    except Exception:
+        return None
+
 DATA_DIR = Path(os.getenv("DATA_DIR", PROJECT_DIR / "data")).resolve()
 # Media store is independent from DATA_DIR: point MEDIA_DIR at a synced
 # folder (e.g. Google Drive for desktop) to keep videos/slides in the cloud

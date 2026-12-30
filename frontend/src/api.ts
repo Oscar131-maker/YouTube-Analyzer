@@ -103,6 +103,27 @@ export const api = {
     req<Note>(`/posts/${id}/notes`, json({ kind, text })),
   deleteNote: (id: number) =>
     req<{ ok: boolean }>(`/notes/${id}`, { method: 'DELETE' }),
+
+  saveThumbText: (id: string, text: string) =>
+    req<{ ok: boolean; text: string | null }>(`/posts/${id}/thumb-text`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text }),
+    }),
+  saveThumbBoard: async (id: string, png: Blob) => {
+    const res = await fetch(`${BASE}/posts/${id}/thumb-board`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'image/png' },
+      body: png,
+    })
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}))
+      throw new Error(body.detail || `HTTP ${res.status}`)
+    }
+    return res.json() as Promise<{ ok: boolean; url: string }>
+  },
+  deleteThumbBoard: (id: string) =>
+    req<{ ok: boolean }>(`/posts/${id}/thumb-board`, { method: 'DELETE' }),
 }
 
 export async function pollJob(jobId: string, onUpdate?: (j: Job) => void): Promise<Job> {

@@ -128,6 +128,13 @@ export default function App() {
         onSelect={selectProfile}
         savedCount={savedCount}
         onSelectSaved={selectSaved}
+        onAddAccount={() => {
+          setActive(null)
+          setPosts([])
+          setOpenPost(null)
+          setReportMode(false)
+          setLogsMode(false)
+        }}
         onDeleteProfile={deleteProfile}
         logsActive={logsMode}
         onSelectLogs={() => {

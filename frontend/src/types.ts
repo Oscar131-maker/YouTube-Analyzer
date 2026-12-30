@@ -28,6 +28,7 @@ export interface PostMedia {
   image?: string | null
   video?: string | null
   audio?: string | null
+  thumb_board?: string | null   // user whiteboard drawing over the thumbnail
 }
 
 export interface Category {
@@ -84,6 +85,7 @@ export interface Post {
   source?: 'profile' | 'manual'
   media: PostMedia
   categories?: Category[]
+  thumb_text?: string | null      // user's thumbnail annotation (Miniatura tab)
 }
 
 export interface TranscriptSegment {

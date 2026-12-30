@@ -168,6 +168,14 @@ CREATE TABLE IF NOT EXISTS clip (
     UNIQUE(post_id, n)
 );
 
+-- Free-form text the user writes about a video's thumbnail
+-- (extracted texts, hooks, visual analysis). One row per post.
+CREATE TABLE IF NOT EXISTS thumb_note (
+    post_id     TEXT PRIMARY KEY REFERENCES post(id),
+    text        TEXT,
+    updated_at  TEXT
+);
+
 -- Map media files stored remotely (Google Drive) by their path relative to
 -- MEDIA_DIR. Covers every file kind: media_asset files and clip thumbs —
 -- any consumer resolves via rel_path.
@@ -366,6 +374,10 @@ def upsert_post(item: dict, username: str, scraped_at: str,
     """Persist one streamers/youtube-scraper dataset item as a video row."""
     title = item.get("title")
     description = item.get("text")
+    # thumbnailUrl is sometimes absent (some manual-URL items); the canonical
+    # ytimg URL always exists for any public video, so never store NULL.
+    thumb = (item.get("thumbnailUrl")
+             or f"https://i.ytimg.com/vi/{item['id']}/hqdefault.jpg")
     execute(
         """INSERT INTO post (id, short_code, type, product_type, profile_username,
                caption, description, hashtags_json, mentions_json, url, timestamp,
@@ -380,6 +392,7 @@ def upsert_post(item: dict, username: str, scraped_at: str,
            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
            ON CONFLICT(id) DO UPDATE SET
                caption=excluded.caption, description=excluded.description,
+               display_url=COALESCE(excluded.display_url, post.display_url),
                hashtags_json=excluded.hashtags_json,
                mentions_json=excluded.mentions_json,
                likes_count=excluded.likes_count,
@@ -411,7 +424,7 @@ def upsert_post(item: dict, username: str, scraped_at: str,
             item.get("url"), item.get("date"), _num(item.get("likes")),
             _num(item.get("commentsCount")), _num(item.get("viewCount")),
             _parse_duration(item.get("duration")), 0,
-            item.get("thumbnailUrl"), None, None, item.get("alt"),
+            thumb, None, None, item.get("alt"),
             item.get("firstComment"),
             json.dumps(item.get("latestComments") or []),
             1 if item.get("commentsTurnedOff") else 0,
