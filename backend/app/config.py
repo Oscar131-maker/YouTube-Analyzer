@@ -32,6 +32,15 @@ YTDL_MAX_HEIGHT = int(os.getenv("YTDL_MAX_HEIGHT", "720"))
 #                        it is decoded once into DATA_DIR/cookies.txt
 YTDLP_COOKIES = os.getenv("YTDLP_COOKIES", "")
 
+# Automatic fallback for LOCAL use: when the anonymous download hits
+# YouTube's bot check, yt-dlp retries extracting cookies straight from an
+# installed browser — no manual export or base64 needed. Comma-separated,
+# tried in order; empty disables the fallback. Note: on recent Chrome/Edge
+# versions cookie decryption can fail (app-bound encryption) — Firefox is
+# the most reliable source, so it is tried first.
+YTDLP_COOKIES_BROWSER = os.getenv(
+    "YTDLP_COOKIES_BROWSER", "firefox,chrome,edge")
+
 
 def resolve_ytdlp_cookies() -> str | None:
     """Path to a cookies.txt for yt-dlp, or None. Decodes YTDLP_COOKIES_B64

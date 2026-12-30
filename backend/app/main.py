@@ -841,10 +841,10 @@ def download_media(post_id: str):
         parts.append(f"falló: {', '.join(failed)}")
         msg = " · ".join(parts)
         if "video" in failed:
-            msg += (" — YouTube bloqueó la descarga del video. Si estás en un "
-                    "servidor cloud (Railway), configura YTDLP_COOKIES_B64 con "
-                    "las cookies de tu navegador; en local suele bastar con "
-                    "reintentar o actualizar yt-dlp.")
+            msg += (" — YouTube bloqueó la descarga del video incluso usando "
+                    "las cookies de tu navegador. En local: abre YouTube en "
+                    "Firefox/Chrome, inicia sesión y reintenta (las cookies se "
+                    "extraen solas). En Railway: configura YTDLP_COOKIES_B64.")
         return msg
 
     return {"job_id": _start_job("download", post["profile_username"], work)}

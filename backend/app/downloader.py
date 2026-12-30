@@ -7,7 +7,8 @@ from pathlib import Path
 import requests
 
 from . import db, media_store
-from .config import MEDIA_DIR, YTDL_MAX_HEIGHT, resolve_ytdlp_cookies
+from .config import (MEDIA_DIR, YTDL_MAX_HEIGHT, YTDLP_COOKIES_BROWSER,
+                     resolve_ytdlp_cookies)
 from .logs import log
 
 _HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) YouTubeAnalyzer/1.0"}
@@ -52,9 +53,36 @@ def _register_asset(post_id: str, kind: str, n_slide: int | None,
     )
 
 
+# Error fragments that mean YouTube rejected the anonymous request and a
+# browser session might succeed — triggers the cookies-from-browser retry.
+_BOT_CHECK_HINTS = ("sign in", "not a bot", "403", "forbidden",
+                    "po token", "cookies")
+
+
+def _ytdlp_extract(yt_dlp, opts: dict, url: str, dest_base: Path) -> Path | None:
+    """Single yt-dlp download attempt; raises on failure."""
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url, download=True)
+        if not info:
+            return None
+        real = Path(ydl.prepare_filename(info))
+        if real.exists():
+            return real
+        # merged output may differ from prepare_filename — find the file
+        for cand in dest_base.parent.glob(dest_base.name + ".*"):
+            if cand.suffix.lower() in (".mp4", ".mkv", ".webm", ".mov"):
+                return cand
+    return None
+
+
 def _ytdlp_video(url: str, dest_base: Path, job_id: str | None = None) -> Path | None:
     """Download the best ≤YTDL_MAX_HEIGHT mp4 rendition of a YouTube video
-    with yt-dlp. Returns the file path or None when unavailable/failed."""
+    with yt-dlp. Returns the file path or None when unavailable/failed.
+
+    If the anonymous attempt is blocked by YouTube's bot check, retries
+    automatically with cookies extracted from an installed browser
+    (YTDLP_COOKIES_BROWSER, tried in order) — zero manual setup locally.
+    """
     try:
         import yt_dlp
     except ImportError:
@@ -82,20 +110,35 @@ def _ytdlp_video(url: str, dest_base: Path, job_id: str | None = None) -> Path |
         # Needed on datacenter IPs (Railway): without a browser session
         # YouTube answers "Sign in to confirm you're not a bot".
         opts["cookiefile"] = cookies
+
     try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            if not info:
-                return None
-            real = Path(ydl.prepare_filename(info))
-            if real.exists():
-                return real
-            # merged output may differ from prepare_filename — find the file
-            for cand in dest_base.parent.glob(dest_base.name + ".*"):
-                if cand.suffix.lower() in (".mp4", ".mkv", ".webm", ".mov"):
-                    return cand
+        return _ytdlp_extract(yt_dlp, opts, url, dest_base)
     except Exception as e:  # noqa: BLE001
-        log("warn", "download", f"yt-dlp falló para {url}: {e}", job_id)
+        first_err = str(e)
+        log("warn", "download", f"yt-dlp falló para {url}: {first_err}", job_id)
+
+    # Automatic retry with cookies extracted from the local browser. Only
+    # when the failure looks like a bot/auth block — no point re-trying a
+    # genuinely unavailable video — and never when a cookiefile is already
+    # configured (yt-dlp rejects cookiefile + cookiesfrombrowser together).
+    browsers = [b.strip() for b in YTDLP_COOKIES_BROWSER.split(",") if b.strip()]
+    if cookies or not browsers:
+        return None
+    if not any(h in first_err.lower() for h in _BOT_CHECK_HINTS):
+        return None
+    for browser in browsers:
+        retry = dict(opts)
+        retry["cookiesfrombrowser"] = (browser,)
+        log("step", "download",
+            f"Reintentando con cookies del navegador '{browser}'…", job_id)
+        try:
+            result = _ytdlp_extract(yt_dlp, retry, url, dest_base)
+            log("ok", "download",
+                f"Descarga conseguida con cookies de '{browser}'", job_id)
+            return result
+        except Exception as e:  # noqa: BLE001
+            log("warn", "download",
+                f"Falló también con cookies de '{browser}': {e}", job_id)
     return None
 
 
