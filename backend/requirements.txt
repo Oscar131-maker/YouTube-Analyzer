@@ -6,3 +6,5 @@ requests>=2.32
 python-dotenv>=1.0
 python-multipart>=0.0.9
 yt-dlp>=2025.1.1
+
+bgutil-ytdlp-pot-provider==2.0.2

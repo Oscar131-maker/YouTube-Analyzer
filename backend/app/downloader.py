@@ -53,10 +53,20 @@ def _register_asset(post_id: str, kind: str, n_slide: int | None,
     )
 
 
-# Error fragments that mean YouTube rejected the anonymous request and a
-# browser session might succeed — triggers the cookies-from-browser retry.
-_BOT_CHECK_HINTS = ("sign in", "not a bot", "403", "forbidden",
-                    "po token", "cookies")
+# Errors where retrying with another client or cookies is pointless —
+# the video is simply gone. Anything else (bot checks, 403, missing
+# formats, SABR-only responses, PO token complaints) triggers the retry
+# chain: YouTube's requirements change constantly and a broad gate
+# silently skips exactly the failures the fallbacks exist for.
+_PERMANENT_FAILURE_HINTS = ("private video", "video unavailable",
+                            "has been removed", "terminated",
+                            "copyright", "not available in your country")
+
+# Player clients that don't require a PO token today (see yt-dlp wiki
+# "PO Token Guide"). web_embedded only serves embeddable videos;
+# web_safari yields HLS formats exempt from the GVS token; android_vr
+# covers most of the rest but rejects account cookies entirely.
+_FALLBACK_CLIENTS = ("web_embedded", "web_safari", "android_vr")
 
 
 def _ytdlp_extract(yt_dlp, opts: dict, url: str, dest_base: Path) -> Path | None:
@@ -118,20 +128,24 @@ def _ytdlp_video(url: str, dest_base: Path, job_id: str | None = None) -> Path |
         first_err = str(e)
         log("warn", "download", f"yt-dlp falló para {url}: {first_err}", job_id)
 
-    # All retries below only make sense when the failure looks like a
-    # bot/auth block — no point re-trying a genuinely unavailable video.
-    if not any(h in first_err.lower() for h in _BOT_CHECK_HINTS):
+    # Retry unless the video is genuinely gone — everything else (bot
+    # checks, 403s, missing formats, SABR-only responses) is exactly what
+    # the fallback chain exists for.
+    if any(h in first_err.lower() for h in _PERMANENT_FAILURE_HINTS):
         return None
 
-    # Cookie-less retry first: the web_embedded player client is usually
-    # exempt from the bot check (verified 2026-12: android returns no
-    # formats and tv answers DRM without a PO token). No browser, no
-    # session, no manual setup — works the same on local and Railway.
-    for client in ("web_embedded",):
+    # Player clients that skip the PO-token requirement today (see the
+    # comment at _FALLBACK_CLIENTS). No browser, no session, no manual
+    # setup — works the same on local and Railway.
+    for client in _FALLBACK_CLIENTS:
         retry = dict(opts)
         retry["extractor_args"] = {"youtube": {"player_client": [client]}}
+        if client == "android_vr":
+            # Account cookies are not supported on this client — sending
+            # them can itself trigger the bot check.
+            retry.pop("cookiefile", None)
         log("step", "download",
-            f"Reintentando como cliente '{client}' (sin cookies)...", job_id)
+            f"Reintentando como cliente '{client}'…", job_id)
         try:
             result = _ytdlp_extract(yt_dlp, retry, url, dest_base)
             log("ok", "download",

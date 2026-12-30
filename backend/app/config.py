@@ -44,17 +44,24 @@ YTDLP_COOKIES_BROWSER = os.getenv(
 
 def resolve_ytdlp_cookies() -> str | None:
     """Path to a cookies.txt for yt-dlp, or None. Decodes YTDLP_COOKIES_B64
-    into DATA_DIR on first use."""
+    into DATA_DIR, re-decoding when the variable changes (a stale file on
+    a persistent volume must not survive an env var update)."""
     if YTDLP_COOKIES:
         return YTDLP_COOKIES
-    b64 = os.getenv("YTDLP_COOKIES_B64", "")
+    b64 = os.getenv("YTDLP_COOKIES_B64", "").strip().strip('"').strip("'")
     if not b64:
         return None
     import base64
+    import hashlib
     dest = DATA_DIR / "cookies.txt"
+    marker = DATA_DIR / "cookies.sha256"
+    digest = hashlib.sha256(b64.encode()).hexdigest()
     try:
-        if not dest.exists():
+        up_to_date = (dest.exists() and marker.exists()
+                      and marker.read_text().strip() == digest)
+        if not up_to_date:
             dest.write_bytes(base64.b64decode(b64))
+            marker.write_text(digest)
         return str(dest)
     except Exception:
         return None
