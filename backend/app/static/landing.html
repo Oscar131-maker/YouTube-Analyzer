@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YT Analyzer — Análisis personal de contenido de YouTube</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
+      background: #0f1115; color: #e5e7eb; line-height: 1.6;
+      display: flex; justify-content: center; padding: 48px 16px;
+    }
+    main { max-width: 640px; width: 100%; }
+    h1 { font-size: 1.8rem; margin: 0 0 4px; color: #f472b6; }
+    h2 { font-size: 1.05rem; margin: 28px 0 8px; color: #9ca3af;
+         text-transform: uppercase; letter-spacing: .05em; }
+    p, li { color: #d1d5db; }
+    code { background: #1f2330; padding: 1px 6px; border-radius: 4px; }
+    a { color: #60a5fa; }
+    .tag { color: #6b7280; font-size: .85rem; margin-top: 0; }
+    .links { margin-top: 36px; padding-top: 16px;
+             border-top: 1px solid #262b38; font-size: .9rem; }
+    .links a + a::before { content: "·"; color: #4b5563; margin: 0 8px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>YT Analyzer</h1>
+  <p class="tag">Herramienta personal de análisis de contenido de YouTube</p>
+
+  <h2>Qué hace</h2>
+  <ul>
+    <li>Descarga videos públicos de canales de YouTube (videos, shorts y streams).</li>
+    <li>Guarda la media descargada en la cuenta de Google Drive del propio usuario.</li>
+    <li>Transcribe videos con IA y permite filtrar, medir engagement y hacer anotaciones.</li>
+  </ul>
+
+  <h2>Permisos de Google</h2>
+  <p>
+    La app solicita el scope <code>drive.file</code> únicamente para crear, subir y
+    servir los archivos que ella misma genera dentro de la cuenta de Google Drive
+    del usuario. No lee, modifica ni comparte ningún otro archivo de Drive.
+  </p>
+
+  <h2>Privacidad</h2>
+  <p>
+    Los datos obtenidos se almacenan en la base de datos del servidor y en el
+    Google Drive del usuario; no se comparten ni venden a terceros.
+    Consulta la <a href="/privacy">política de privacidad</a> para más detalle.
+  </p>
+  {{CONTACT}}
+
+  <p class="links">
+    <a href="/privacy">Política de privacidad</a>
+    <a href="/">Abrir la aplicación</a>
+  </p>
+</main>
+</body>
+</html>

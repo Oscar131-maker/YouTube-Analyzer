@@ -1,0 +1,13 @@
+data/
+*.db
+.env
+.env.*
+!.env.example
+node_modules/
+dist/
+__pycache__/
+.venv/
+*.pyc
+.pytest_cache/
+.devin/
+.windsurf/

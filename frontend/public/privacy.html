@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Política de Privacidad — IG Analyzer</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f1117; color: #d7dae0;
+           max-width: 760px; margin: 0 auto; padding: 2rem 1.25rem; line-height: 1.65; }
+    h1 { color: #fff; border-bottom: 1px solid #2a2f3a; padding-bottom: .6rem; }
+    h2 { color: #9db4ff; margin-top: 2rem; font-size: 1.05rem; }
+    a { color: #9db4ff; }
+  </style>
+</head>
+<body>
+  <h1>Política de Privacidad</h1>
+  <p><strong>IG Analyzer</strong> — herramienta de uso personal para analizar
+  contenido público de Instagram. Última actualización: diciembre 2025.</p>
+
+  <h2>1. Datos que procesa la aplicación</h2>
+  <ul>
+    <li>Datos públicos de Instagram (posts, métricas, perfiles) obtenidos a
+        través de Apify, conforme a sus propios términos.</li>
+    <li>Archivos multimedia que el propio usuario decide guardar, almacenados
+        en la <em>carpeta personal de Google Drive del usuario</em>.</li>
+    <li>Metadatos y anotaciones en una base de datos SQLite privada alojada
+        en el servidor de la aplicación.</li>
+    <li>Claves API (Apify, OpenAI, Google) configuradas por el usuario para
+        su uso exclusivo. No se comparten con terceros.</li>
+  </ul>
+
+  <h2>2. Uso de Google Drive</h2>
+  <p>La aplicación accede a Google Drive con OAuth 2.0 (scope
+  <code>auth/drive</code>) únicamente para subir, listar, descargar y eliminar
+  los archivos multimedia de la carpeta designada por el usuario. No lee ni
+  modifica ningún otro archivo del Drive del usuario.</p>
+
+  <h2>3. Transcripciones</h2>
+  <p>El audio que el usuario solicita transcribir se envía a la API de OpenAI
+  para procesarlo. OpenAI API no usa los datos para entrenar modelos según
+  sus términos de servicio vigentes.</p>
+
+  <h2>4. Lo que la aplicación NO hace</h2>
+  <ul>
+    <li>No vende, comparte ni transfiere datos a terceros.</li>
+    <li>No recopila datos personales de visitantes ni usa cookies de
+        seguimiento.</li>
+    <li>No accede a contenido privado de Instagram.</li>
+  </ul>
+
+  <h2>5. Eliminación de datos</h2>
+  <p>El usuario puede eliminar cualquier post o perfil desde la interfaz, lo
+  cual borra también los archivos asociados en Google Drive y los registros
+  de la base de datos local.</p>
+
+  <h2>6. Contacto</h2>
+  <p>Preguntas sobre esta política: <a href="mailto:oscarmuozr135@gmail.com">
+  oscarmuozr135@gmail.com</a></p>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>YT Analyzer — Política de privacidad</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, sans-serif;
+      background: #0f1115; color: #e5e7eb; line-height: 1.6;
+      display: flex; justify-content: center; padding: 48px 16px;
+    }
+    main { max-width: 640px; width: 100%; }
+    h1 { font-size: 1.6rem; margin: 0 0 4px; color: #f472b6; }
+    h2 { font-size: 1.05rem; margin: 26px 0 8px; color: #9ca3af;
+         text-transform: uppercase; letter-spacing: .05em; }
+    p, li { color: #d1d5db; }
+    code { background: #1f2330; padding: 1px 6px; border-radius: 4px; }
+    a { color: #60a5fa; }
+    .back { margin-top: 36px; padding-top: 16px;
+            border-top: 1px solid #262b38; font-size: .9rem; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Política de privacidad</h1>
+  <p>Última actualización: diciembre 2026</p>
+
+  <h2>Datos que procesa la app</h2>
+  <ul>
+    <li>Contenido público de YouTube (videos, shorts, streams y métricas públicas como likes, vistas y comentarios) de los canales que el usuario solicita analizar.</li>
+    <li>Archivos multimedia descargados de ese contenido.</li>
+    <li>Anotaciones, categorías y transcripciones generadas por el usuario.</li>
+  </ul>
+
+  <h2>Dónde se almacenan</h2>
+  <p>
+    Los metadatos se guardan en una base de datos SQLite en el servidor donde
+    corre la app. Los archivos de media se almacenan localmente o en la carpeta
+    de <strong>Google Drive del propio usuario</strong>, según la configuración.
+  </p>
+
+  <h2>Uso de Google Drive</h2>
+  <p>
+    La app usa el scope OAuth <code>drive.file</code>: solo puede ver y gestionar
+    los archivos que ella misma crea en la cuenta de Drive del usuario. No accede
+    a otros archivos, no comparte contenido con terceros y no usa los datos para
+    publicidad.
+  </p>
+
+  <h2>Servicios de terceros</h2>
+  <ul>
+    <li><strong>Apify</strong> — obtención del contenido público de YouTube.</li>
+    <li><strong>OpenAI</strong> — transcripción de audio de los videos.</li>
+  </ul>
+  <p>
+    Solo se envía a estos servicios el contenido estrictamente necesario para
+    completar cada operación solicitada por el usuario.
+  </p>
+
+  <h2>Eliminación de datos</h2>
+  <p>
+    El usuario puede eliminar cualquier video desde la propia aplicación; borrar
+    la base de datos y la carpeta de Drive elimina todos los datos almacenados.
+  </p>
+
+  <p class="back"><a href="/landing">← Volver</a></p>
+</main>
+</body>
+</html>
