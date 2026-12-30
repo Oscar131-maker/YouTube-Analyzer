@@ -13,11 +13,15 @@ import ReportView from './components/ReportView'
 import LogsView from './components/LogsView'
 import Progress from './components/Progress'
 import FilterBar, { EMPTY_FILTERS, applyFilters, sortPosts } from './components/FilterBar'
+import { useToast } from './components/Toast'
+import { useConfirm } from './components/ConfirmDialog'
 import type { Post, Profile } from './types'
 
 const SAVED = '__saved__'
 
 export default function App() {
+  const toast = useToast()
+  const confirmDialog = useConfirm()
   const [profiles, setProfiles] = useState<Profile[]>([])
   const [active, setActive] = useState<string | null>(null)
   const [posts, setPosts] = useState<Post[]>([])
@@ -95,9 +99,12 @@ export default function App() {
   const deleteProfile = useCallback(async (username: string) => {
     const prof = profiles.find((p) => p.username === username)
     const n = prof?.stored_posts ?? 0
-    if (!window.confirm(
-      `¿Eliminar @${username} y sus ${n} videos de la base de datos?\nEsta acción no se puede deshacer.`,
-    )) return
+    if (!(await confirmDialog({
+      title: `Eliminar @${username}`,
+      message: `Se eliminarán ${n} videos de la base de datos.\nEsta acción no se puede deshacer.`,
+      confirmLabel: 'Eliminar',
+      danger: true,
+    }))) return
     try {
       await api.deleteProfile(username)
       await refreshProfiles()
@@ -106,10 +113,11 @@ export default function App() {
         setPosts([])
         setOpenPost(null)
       }
+      toast.success(`@${username} eliminado de la biblioteca`)
     } catch (e) {
-      window.alert(`No se pudo eliminar @${username}: ${(e as Error).message}`)
+      toast.error(`No se pudo eliminar @${username}: ${(e as Error).message}`)
     }
-  }, [profiles, active, refreshProfiles])
+  }, [profiles, active, refreshProfiles, confirmDialog, toast])
 
   const filtered = sortPosts(applyFilters(posts, filters), filters.sort)
   const activeProfile = profiles.find((p) => p.username === active) ?? null

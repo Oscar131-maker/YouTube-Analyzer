@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Check, Eraser, Loader2, Pencil, Trash2, Undo2, X } from 'lucide-react'
 import { api } from '../api'
+import { useConfirm } from './ConfirmDialog'
 import type { PostDetail } from '../types'
 
 /* Canvas interno fijo 16:9 — se escala por CSS al ancho del contenedor. */
@@ -37,6 +38,7 @@ function Whiteboard({
   savedUrl: string | null
   onSaved: () => Promise<void>
 }) {
+  const confirmDialog = useConfirm()
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const [editing, setEditing] = useState(false)
   const [strokes, setStrokes] = useState<Stroke[]>([])
@@ -136,7 +138,12 @@ function Whiteboard({
   }
 
   const removeBoard = async () => {
-    if (!window.confirm('¿Borrar la pizarra guardada?')) return
+    if (!(await confirmDialog({
+      title: 'Borrar la pizarra guardada',
+      message: 'La imagen de la pizarra se eliminará de forma permanente.',
+      confirmLabel: 'Borrar',
+      danger: true,
+    }))) return
     setBusy(true)
     try {
       await api.deleteThumbBoard(postId)

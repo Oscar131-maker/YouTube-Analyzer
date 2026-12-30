@@ -2,6 +2,11 @@ import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PostDetail } from '../types'
 import PostModal from './PostModal'
+import { ConfirmProvider } from './ConfirmDialog'
+import type { ReactElement } from 'react'
+
+const renderModal = (ui: ReactElement) =>
+  render(<ConfirmProvider>{ui}</ConfirmProvider>)
 
 vi.mock('../api', () => ({
   api: {
@@ -55,13 +60,13 @@ describe('PostModal', () => {
 
   it('shows a loading state before the post resolves', () => {
     vi.mocked(api.postDetail).mockReturnValue(new Promise(() => {}))
-    render(<PostModal postId="p1" onClose={vi.fn()} />)
+    renderModal(<PostModal postId="p1" onClose={vi.fn()} />)
     expect(screen.getByText(/cargando video/i)).toBeTruthy()
   })
 
   it('renders the Clips tab with detected clips for video posts', async () => {
     vi.mocked(api.postDetail).mockResolvedValue(DETAIL)
-    render(<PostModal postId="p1" onClose={vi.fn()} />)
+    renderModal(<PostModal postId="p1" onClose={vi.fn()} />)
     await screen.findByText('@natgeo')
     const clipsTab = screen.getByRole('button', { name: /clips/i })
     expect(clipsTab.textContent).toContain('2')
@@ -71,7 +76,7 @@ describe('PostModal', () => {
     vi.mocked(api.postDetail).mockResolvedValue({
       ...DETAIL, type: 'Image', clips: [],
     })
-    render(<PostModal postId="p1" onClose={vi.fn()} />)
+    renderModal(<PostModal postId="p1" onClose={vi.fn()} />)
     await screen.findByText('@natgeo')
     expect(screen.queryByRole('button', { name: /clips/i })).toBeNull()
   })

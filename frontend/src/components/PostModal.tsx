@@ -5,6 +5,7 @@ import type { Category, Job, PostDetail } from '../types'
 import Progress from './Progress'
 import TranscriptPanel from './TranscriptPanel'
 import MiniaturaPanel from './MiniaturaPanel'
+import { useConfirm } from './ConfirmDialog'
 
 const TABS = ['Media', 'Miniatura', 'Clips', 'Audio', 'Transcripción', 'Descripción', 'Comentarios', 'Métricas', 'Notas'] as const
 type Tab = (typeof TABS)[number]
@@ -57,6 +58,7 @@ export default function PostModal({
   onClose: () => void
   onDeleted?: () => void
 }) {
+  const confirmDialog = useConfirm()
   const [post, setPost] = useState<PostDetail | null>(null)
   const [tab, setTab] = useState<Tab>('Media')
   const [noteKind, setNoteKind] = useState('general')
@@ -166,7 +168,12 @@ export default function PostModal({
             {post.source === 'manual' && onDeleted && (
               <button
                 onClick={async () => {
-                  if (!window.confirm('¿Eliminar este video y su media de la biblioteca?')) return
+                  if (!(await confirmDialog({
+                    title: 'Eliminar este video',
+                    message: 'El video y su media descargada se quitarán de la biblioteca de forma permanente.',
+                    confirmLabel: 'Eliminar',
+                    danger: true,
+                  }))) return
                   await api.deletePost(post.id)
                   onDeleted()
                   onClose()
@@ -252,7 +259,12 @@ export default function PostModal({
                         </button>
                         <button
                           onClick={async () => {
-                            if (!window.confirm(`¿Eliminar la categoría "${c.name}"? Se quitará de todos los videos.`)) return
+                            if (!(await confirmDialog({
+                              title: `Eliminar la categoría «${c.name}»`,
+                              message: 'Se quitará de todos los videos que la tengan asignada.',
+                              confirmLabel: 'Eliminar',
+                              danger: true,
+                            }))) return
                             await api.deleteCategory(c.id)
                             setAllCats((prev) => prev.filter((x) => x.id !== c.id))
                             await reload()
