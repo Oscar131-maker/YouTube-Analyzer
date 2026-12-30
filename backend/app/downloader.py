@@ -80,8 +80,9 @@ def _ytdlp_video(url: str, dest_base: Path, job_id: str | None = None) -> Path |
     with yt-dlp. Returns the file path or None when unavailable/failed.
 
     If the anonymous attempt is blocked by YouTube's bot check, retries
-    automatically with cookies extracted from an installed browser
-    (YTDLP_COOKIES_BROWSER, tried in order) — zero manual setup locally.
+    automatically in order: (1) the web_embedded player client, which is
+    usually exempt and needs no cookies at all; (2) cookies extracted from
+    an installed browser (YTDLP_COOKIES_BROWSER) — zero manual setup.
     """
     try:
         import yt_dlp
@@ -117,14 +118,34 @@ def _ytdlp_video(url: str, dest_base: Path, job_id: str | None = None) -> Path |
         first_err = str(e)
         log("warn", "download", f"yt-dlp falló para {url}: {first_err}", job_id)
 
-    # Automatic retry with cookies extracted from the local browser. Only
-    # when the failure looks like a bot/auth block — no point re-trying a
-    # genuinely unavailable video — and never when a cookiefile is already
-    # configured (yt-dlp rejects cookiefile + cookiesfrombrowser together).
+    # All retries below only make sense when the failure looks like a
+    # bot/auth block — no point re-trying a genuinely unavailable video.
+    if not any(h in first_err.lower() for h in _BOT_CHECK_HINTS):
+        return None
+
+    # Cookie-less retry first: the web_embedded player client is usually
+    # exempt from the bot check (verified 2026-12: android returns no
+    # formats and tv answers DRM without a PO token). No browser, no
+    # session, no manual setup — works the same on local and Railway.
+    for client in ("web_embedded",):
+        retry = dict(opts)
+        retry["extractor_args"] = {"youtube": {"player_client": [client]}}
+        log("step", "download",
+            f"Reintentando como cliente '{client}' (sin cookies)...", job_id)
+        try:
+            result = _ytdlp_extract(yt_dlp, retry, url, dest_base)
+            log("ok", "download",
+                f"Descarga conseguida como cliente '{client}'", job_id)
+            return result
+        except Exception as e:  # noqa: BLE001
+            log("warn", "download",
+                f"Fallo tambien como cliente '{client}': {e}", job_id)
+
+    # Last resort: cookies extracted from the local browser. Never when a
+    # cookiefile is already configured (yt-dlp rejects cookiefile +
+    # cookiesfrombrowser together) — and pointless on browser-less hosts.
     browsers = [b.strip() for b in YTDLP_COOKIES_BROWSER.split(",") if b.strip()]
     if cookies or not browsers:
-        return None
-    if not any(h in first_err.lower() for h in _BOT_CHECK_HINTS):
         return None
     for browser in browsers:
         retry = dict(opts)
